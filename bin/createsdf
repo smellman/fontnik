@@ -32,7 +32,7 @@ if (!fonts.length) {
     usage();
 }
 
-if (cluster.isMaster) {
+if (cluster.isPrimary) {
     // Fork workers.
     for (var i = 0; i < workers; i++) {
         cluster.fork().on('message', function(msg) {
@@ -92,7 +92,7 @@ function createGlyphs(from, to, callback) {
     var out = path.join(basename, from + '-' + to + '.pbf');
     console.warn('Generating ' + out);
 
-    var fontstack_pbf = new Protobuf(new Buffer(16384));
+    var fontstack_pbf = new Protobuf(Buffer.alloc(16384));
     fontstack_pbf.writeTaggedString(/* name */ 1, basename);
     fontstack_pbf.writeTaggedString(/* range */ 2, from + '-' + to);
 
@@ -102,10 +102,10 @@ function createGlyphs(from, to, callback) {
             var glyph = font.charToGlyph(String.fromCharCode(chr));
             if (glyph.index > 0) {
                 var info = sdf(glyph, fontSize, buffer, cutoff);
-                var glyph_pbf = new Protobuf(new Buffer(512));
+                var glyph_pbf = new Protobuf(Buffer.alloc(512));
                 glyph_pbf.writeTaggedVarint(/* id */ 1, chr);
                 if (info.data) {
-                    glyph_pbf.writeTaggedBuffer(/* bitmap */ 2, new Buffer(info.data));
+                    glyph_pbf.writeTaggedBuffer(/* bitmap */ 2, Buffer.from(info.data));
                 }
                 glyph_pbf.writeTaggedVarint(/* width */ 3, info.glyphWidth);
                 glyph_pbf.writeTaggedVarint(/* height */ 4, info.glyphHeight);
@@ -119,7 +119,7 @@ function createGlyphs(from, to, callback) {
         }
     }
 
-    var glyphs_pbf = new Protobuf(new Buffer(fontstack_pbf.pos + 8));
+    var glyphs_pbf = new Protobuf(Buffer.alloc(fontstack_pbf.pos + 8));
     glyphs_pbf.writeMessage(/* stacks */ 1, fontstack_pbf);
 
     zlib.deflate(glyphs_pbf.finish(), function(err, data) {
