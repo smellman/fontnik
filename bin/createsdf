@@ -2,7 +2,6 @@
 var cluster = require('cluster');
 var path = require('path');
 var fs = require('fs');
-var zlib = require('zlib');
 var argv = require('minimist')(process.argv.slice(2));
 var opentype = require('opentype.js');
 var Protobuf = require('pbf');
@@ -122,11 +121,8 @@ function createGlyphs(from, to, callback) {
     var glyphs_pbf = new Protobuf(Buffer.alloc(fontstack_pbf.pos + 8));
     glyphs_pbf.writeMessage(/* stacks */ 1, fontstack_pbf);
 
-    zlib.deflate(glyphs_pbf.finish(), function(err, data) {
+    fs.writeFile(out, glyphs_pbf.finish(), function(err) {
         if (err) console.warn(err.stack);
-        fs.writeFile(out, data, function(err) {
-            if (err) console.warn(err.stack);
-            callback();
-        });
+        callback();
     });
 }
